@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Company explorer — ElevateAI{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/companies.css') }}">{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <span class="eyebrow">Company & role explorer</span>
+  <h1>Prepare with a direction.</h1>
+  <p>Explore early-career examples, compare roles, organize applications, and use AI to understand job descriptions.</p>
+</header>
+<div class="company-disclaimer">
+  Role examples and AI summaries are for preparation only. Requirements can vary by job posting, location, and date.
+  Always confirm details in the original official posting.
+</div>
+<section class="company-toolbar" aria-label="Find companies">
+  <label>Search companies or roles<input type="search" data-company-search placeholder="e.g. software engineer, Amazon" autocomplete="off"></label>
+  <label>Show<select data-company-filter><option value="all">All companies</option><option value="favorites">Favorites</option><option value="tracked">Tracked applications</option><option value="checked">Official pages checked</option></select></label>
+  <p data-company-count role="status"></p>
+</section>
+<section class="company-compare" data-company-compare-panel hidden aria-live="polite">
+  <div class="company-compare-heading"><div><span class="eyebrow">Role comparison</span><h2>Compare selected examples</h2></div><button class="btn btn-secondary" type="button" data-compare-clear>Clear selection</button></div>
+  <p data-compare-status>Select at least two companies to compare (up to three).</p>
+  <div class="company-comparison-table" data-company-comparison></div>
+</section>
+<div class="company-list" data-company-list>
+  {% for c in companies %}
+  {% set selected_status = c.application.status if c.application else 'Not tracking' %}
+  <article class="company-card"
+    id="company-{{ c.id }}"
+    data-company-card
+    data-company-id="{{ c.id }}"
+    data-company="{{ c.name }}"
+    data-role="{{ c.role }}"
+    data-role-context="{{ c.criteria }}"
+    data-source-url="{{ c.official_url or '' }}"
+    data-favorite="{{ 'true' if c.is_favorite else 'false' }}"
+    data-tracked="{{ 'true' if c.application else 'false' }}"
+    data-check-url="{{ url_for('api_company_check_criteria', company_id=c.id) }}"
+    data-favorite-url="{{ url_for('api_company_favorite', company_id=c.id) }}"
+    data-checklist-url="{{ url_for('api_company_checklist', company_id=c.id) }}"
+    data-description-url="{{ url_for('api_company_analyze_description', company_id=c.id) }}"
+    data-practice-url="{{ url_for('practice') }}">
+    <header class="company-card-header">
+      <div><span class="topic-label">{{ c.role }}</span><h2>{{ c.name }}</h2></div>
+      <button class="company-favorite" type="button" data-company-favorite aria-pressed="{{ 'true' if c.is_favorite else 'false' }}">{{ '★ Saved' if c.is_favorite else '☆ Save' }}</button>
+    </header>
+    <p class="company-card-description">{{ c.criteria }}</p>
+    <div class="company-card-actions">
+      <label class="company-posting-url">Optional official job posting URL<input type="url" data-job-posting-url placeholder="Paste an official {{ c.name }} posting URL"></label>
+      <button class="btn company-check-button" type="button" data-company-check>Check official criteria with AI</button>
+      {% if c.official_url %}
+      <a class="text-link company-source-link" href="{{ c.official_url }}" target="_blank" rel="noopener noreferrer">Open official careers page ↗</a>
+      {% endif %}
+      <label class="company-compare-choice"><input type="checkbox" data-company-compare> Compare</label>
+    </div>
+    <section class="company-ai-result" data-company-result hidden aria-live="polite">
+      <p class="company-ai-status" data-company-status></p>
+      <p class="company-criteria-scope" data-criteria-scope></p>
+      <p class="company-posting-guidance" data-posting-guidance hidden>
+        The URL did not provide readable vacancy details, so we did not treat the careers page as a verified posting.
+        Paste the text from the official listing to check its requirements instead.
+        <button class="text-link company-open-description" type="button" data-open-description>Paste the posting text →</button>
+      </p>
+      <p data-company-summary></p>
+      <p class="company-no-criteria" data-no-criteria hidden>
+        No explicit hiring requirements were found in the readable source text. Use a complete job listing or paste its text into the description analyzer.
+      </p>
+      <div class="company-criteria-columns" data-criteria-sections>
+        <div><h3>Role-specific requirements</h3><ul data-official-criteria></ul></div>
+        <div><h3>Eligibility</h3><ul data-eligibility-requirements></ul></div>
+        <div><h3>Technical skills</h3><ul data-technical-skills></ul></div>
+        <div><h3>Preferred skills</h3><ul data-preferred-skills></ul></div>
+        <div><h3>Programming languages</h3><ul data-programming-languages></ul></div>
+        <div><h3>Aptitude topics</h3><ul data-aptitude-topics></ul></div>
+        <div><h3>Interview preparation</h3><ul data-interview-topics></ul></div>
+        <div><h3>Experience</h3><ul data-experience-requirements></ul></div>
+        <div><h3>Location and work arrangement</h3><ul data-location-work></ul></div>
+        <div><h3>Hiring assessments</h3><ul data-assessment-process></ul></div>
+        <div><h3>Application steps</h3><ul data-application-steps></ul></div>
+      </div>
+      <div class="company-related-programs" data-related-programs-section hidden>
+        <h3>Related official program information <span>(not role-specific eligibility)</span></h3>
+        <ul data-related-programs></ul>
+      </div>
+      <p class="company-practice-note" data-practice-note></p>
+      <a class="btn btn-secondary company-practice-link" data-practice-link hidden>Practice this topic →</a>
+      <a class="text-link company-checked-source" data-checked-source target="_blank" rel="noopener noreferrer" hidden>Open checked source ↗</a>
+      <p class="company-checked-at" data-checked-at></p>
+    </section>
+    <details class="company-feature-panel" id="company-description-{{ c.id }}">
+      <summary>Analyze a job description with AI</summary>
+      <p>Paste a current posting to extract its stated skills, qualifications, responsibilities, and useful interview topics.</p>
+      <p class="company-privacy-note">The posting and optional profile are sent to your configured AI provider and are not saved by this feature. Avoid personal or confidential information.</p>
+      <label>Job description<textarea data-company-description rows="5" maxlength="12000" placeholder="Paste at least 100 characters from a job posting."></textarea></label>
+      <label>Your relevant skills and experience (optional)<textarea data-company-profile rows="3" maxlength="5000" placeholder="Paste a short skills summary or relevant experience to compare against the posting."></textarea></label>
+      <button class="btn btn-secondary company-analysis-button" type="button" data-company-analyze>Description analysis</button>
+      <section class="company-description-result" data-description-result hidden aria-live="polite">
+        <p data-description-status role="status"></p>
+        <p data-description-summary></p>
+        <p data-description-profile-summary></p>
+        <div class="company-criteria-columns">
+          <div><h3>Required skills</h3><ul data-description-skills></ul></div>
+          <div><h3>Qualifications</h3><ul data-description-qualifications></ul></div>
+          <div><h3>Responsibilities</h3><ul data-description-responsibilities></ul></div>
+          <div><h3>Interview topics</h3><ul data-description-topics></ul></div>
+          <div><h3>Profile overlaps</h3><ul data-description-matches></ul></div>
+          <div><h3>Requirements to explore</h3><ul data-description-gaps></ul></div>
+        </div>
+        <p class="company-description-keywords"><strong>Keywords:</strong> <span data-description-keywords></span></p>
+        <a class="btn btn-secondary company-practice-link" data-description-practice hidden>Start Practice</a>
+      </section>
+    </details>
+    <details class="company-feature-panel">
+      <summary>Preparation checklist</summary>
+      <ul class="company-checklist">
+        {% for item in c.checklist %}
+        <li><label><input type="checkbox" data-checklist-item="{{ item.key }}" {% if item.completed %}checked{% endif %}>{{ item.label }}</label></li>
+        {% endfor %}
+      </ul>
+      <p class="company-checklist-status" data-checklist-status role="status"></p>
+    </details>
+    <details class="company-feature-panel company-application-panel">
+      <summary>Application tracker{% if c.application %} · {{ c.application.status }}{% endif %}</summary>
+      <form method="post" action="{{ url_for('save_company_application', company_id=c.id) }}">
+        <label>Stage<select name="status">
+          {% for status in application_statuses %}<option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}
+          <option value="Not tracking" {% if not c.application %}selected{% endif %}>Not tracking</option>
+        </select></label>
+        <label>Application date<input type="date" name="applied_date" value="{{ c.application.applied_date if c.application else '' }}"></label>
+        <label>Notes<input type="text" name="notes" maxlength="1000" value="{{ c.application.notes if c.application else '' }}" placeholder="Optional reminder"></label>
+        <button class="btn btn-secondary" type="submit">Save application</button>
+      </form>
+    </details>
+  </article>
+  {% else %}
+  <div class="empty-state"><p>No company examples are available yet.</p></div>
+  {% endfor %}
+</div>
+<p class="company-no-results" data-company-empty hidden>No companies match those filters.</p>
+<script defer src="{{ url_for('static', filename='js/companies.js') }}"></script>
+{% endblock %}

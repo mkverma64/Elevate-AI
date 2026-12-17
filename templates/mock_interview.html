@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Mock interview in progress — ElevateAI{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/mock_interview.css') }}">{% endblock %}
+{% block page_scripts %}<script defer src="{{ url_for('static', filename='js/mock_interview.js') }}"></script>{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <span class="eyebrow">Timed mock interview · {{ interview.level }}</span>
+  <h1>{{ interview.topic }}</h1>
+  <p>Answer all three questions. Your responses are submitted automatically when the 30-minute timer reaches zero.</p>
+</header>
+{% if scoring_error %}<p class="alert interview-error" role="alert">{{ scoring_error }}</p>{% endif %}
+<section class="interview-timer" aria-label="Interview timer">
+  <div><span class="eyebrow">Time remaining</span><strong id="interview-countdown" role="timer" aria-live="off">30:00</strong></div>
+  <p id="interview-status" role="status" aria-live="assertive"></p>
+</section>
+<form id="mock-interview-form" class="interview-form" method="post" action="{{ url_for('submit_mock_interview') }}" data-deadline="{{ deadline }}" data-auto-submit="{{ 'true' if auto_submit else 'false' }}">
+  {% for question in interview.questions %}
+    <article class="panel interview-question">
+      <div class="question-heading"><span class="topic-label">Question {{ loop.index }} of 3</span><span class="question-focus">{{ question.focus }}</span></div>
+      <h2>{{ question.question }}</h2>
+      <label for="answer-{{ loop.index0 }}">Your answer</label>
+      <textarea id="answer-{{ loop.index0 }}" name="answer_{{ loop.index0 }}" maxlength="5000" rows="7" placeholder="Structure your answer and include a specific example where relevant.">{{ draft_answers[loop.index0] }}</textarea>
+    </article>
+  {% endfor %}
+  <div class="interview-submit"><p>Your answers will be evaluated by AI and saved to your personal scorecard.</p><button class="btn" type="submit">Submit answers and get scorecard <span aria-hidden="true">→</span></button></div>
+</form>
+{% endblock %}

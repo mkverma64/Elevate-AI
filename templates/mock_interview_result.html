@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Mock interview scorecard — ElevateAI{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/mock_interview.css') }}">{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <span class="eyebrow">AI mock interview · Scorecard</span>
+  <h1>Your interview review.</h1>
+  <p>{{ result.topic }} · {{ result.level }} difficulty</p>
+</header>
+{% if result.timed_out %}<p class="time-up-message" role="status">Time's up — your answers were submitted automatically.</p>{% endif %}
+<article class="score interview-score">
+  <div class="score-chart" style="--value:{{ result.score }}" data-value="{{ result.score }}%" role="img" aria-label="Interview score: {{ result.score }} percent"></div>
+  <div><h2>Overall score: {{ result.score }}/100</h2><p>{{ result.overall_feedback }}</p></div>
+</article>
+<div class="interview-feedback-grid">
+  <section class="panel"><h2>What went well</h2>{% if result.strengths %}<ul class="list-clean">{% for item in result.strengths %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p>Keep practicing to build consistent strengths.</p>{% endif %}</section>
+  <section class="panel"><h2>Next improvements</h2>{% if result.improvements %}<ul class="list-clean">{% for item in result.improvements %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p>Keep practicing and add clear examples to your answers.</p>{% endif %}</section>
+</div>
+<div class="block-head"><h2>Question-by-question feedback</h2></div>
+{% for item in result.details %}
+  <article class="panel interview-review">
+    <div class="question-heading"><span class="topic-label">Question {{ loop.index }} · {{ item.score }}/100</span><span class="question-focus">{{ item.focus }}</span></div>
+    <h3>{{ item.question }}</h3>
+    <h4>Your answer</h4>
+    <p class="answer-copy">{{ item.answer or 'No answer provided.' }}</p>
+    <h4>AI feedback</h4>
+    <p>{{ item.feedback }}</p>
+  </article>
+{% endfor %}
+<div class="top-actions"><a class="btn" href="{{ url_for('mock_interview') }}">Try another interview <span aria-hidden="true">→</span></a><a class="btn btn-secondary" href="{{ url_for('scorecard') }}">View progress</a></div>
+{% endblock %}

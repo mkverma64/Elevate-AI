@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}AI mock interview — ElevateAI{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/mock_interview.css') }}">{% endblock %}
+{% block content %}
+<header class="page-heading">
+  <span class="eyebrow">AI interview practice</span>
+  <h1>Practice answering under pressure.</h1>
+  <p>Get three original interview questions, 30 minutes to answer, and a personalized AI scorecard when you submit.</p>
+</header>
+<section class="panel interview-setup">
+  <div class="interview-intro">
+    <span class="feature-icon" aria-hidden="true">◎</span>
+    <div><h2>Set up your interview</h2><p>The timer starts after your questions are generated. Your answers are scored for relevance, clarity, reasoning, and useful detail.</p></div>
+  </div>
+  <form method="post">
+    <label>Role or interview topic<input name="topic" maxlength="120" value="Software engineering" placeholder="e.g. data analyst, Python, behavioral interview" required></label>
+    <label>Difficulty<select name="level"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select></label>
+    <button class="btn" type="submit">Generate 3 questions <span aria-hidden="true">→</span></button>
+  </form>
+</section>
+<p class="auth-aside interview-disclaimer">Your score is AI-generated coaching feedback, not an employer assessment or hiring decision.</p>
+{% endblock %}

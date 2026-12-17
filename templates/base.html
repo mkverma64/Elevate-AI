@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="A focused workspace for placement preparation, resume feedback, and AI generated practice.">
+  <title>{% block title %}ElevateAI — Placement preparation{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block page_styles %}{% endblock %}
+  <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block page_scripts %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <nav class="nav-shell" aria-label="Main navigation">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="ElevateAI home"><span class="brand-mark" aria-hidden="true">e</span><span>elevate<span class="brand-accent">ai</span></span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation"><span></span><span></span><span></span></button>
+      <div class="nav-links" id="primary-nav">
+        <button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span aria-hidden="true">◐</span><span class="theme-label">Dark mode</span></button>
+        {% if session.get('uid') %}
+          <a href="{{ url_for('dashboard') }}">Dashboard</a>
+          <a href="{{ url_for('practice') }}">Practice</a>
+          <a href="{{ url_for('mock_interview') }}">Mock interview</a>
+          <a href="{{ url_for('coding_home') }}">Code runner</a>
+          <a href="{{ url_for('resume') }}">Resume review</a>
+          <a href="{{ url_for('companies') }}">Companies</a>
+          <a href="{{ url_for('scorecard') }}">Progress</a>
+          <span class="nav-divider" aria-hidden="true"></span>
+          <span class="nav-user">{{ session.get('name') }}</span>
+          <a class="nav-cta nav-quiet" href="{{ url_for('logout') }}">Sign out</a>
+        {% else %}
+          <a href="{{ url_for('index') }}#features">Features</a>
+          <a href="{{ url_for('index') }}#how-it-works">How it works</a>
+          <a href="{{ url_for('login') }}">Sign in</a>
+          <a class="nav-cta" href="{{ url_for('register') }}">Get started <span aria-hidden="true">↗</span></a>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
+  <main id="main-content" class="page-shell {% block main_class %}{% endblock %}">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}<div class="flash-stack" role="status" aria-live="polite">{% for message in messages %}<p class="alert"><span aria-hidden="true">i</span>{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner"><a class="brand footer-brand" href="{{ url_for('index') }}"><span class="brand-mark" aria-hidden="true">e</span><span>elevate<span class="brand-accent">ai</span></span></a><p>Practical tools for your placement preparation.</p><span class="footer-note">AI feedback is advisory and is not a hiring decision.</span><span class="copyright">© {{ 2026 }} ElevateAI</span></div>
+  </footer>
+</body>
+</html>

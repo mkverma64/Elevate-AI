@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Coding practice — ElevateAI{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/coding_practice.css') }}">{% endblock %}
+{% block content %}
+<section class="code-runner-page">
+  <header class="code-runner-heading">
+    <div><span class="eyebrow">Interactive coding lab</span><h1>Open code runner</h1><p>Write and run code, compare its output with an expected answer, and get an AI review.</p></div>
+    <span class="code-runner-mark" aria-hidden="true">&lt;/&gt;</span>
+  </header>
+  <section class="code-runner-generate">
+    <div>
+      <span class="eyebrow">AI question generator</span>
+      <h2>Generate a placement-prep question</h2>
+      <p>Generate and load a question here without Judge0. The AI-generated examples are not runner-verified; executing code still needs a configured runner.</p>
+    </div>
+    <form id="ai-question-form">
+      <div class="code-runner-generate-fields">
+        <label>Language
+          <select name="language" required>{% for language in languages %}<option value="{{ language }}">{{ language }}</option>{% endfor %}</select>
+        </label>
+        <label>Difficulty
+          <select name="difficulty" required>{% for difficulty in difficulties %}<option value="{{ difficulty }}">{{ difficulty }}</option>{% endfor %}</select>
+        </label>
+        <label>Topic
+          <select name="topic" required>{% for topic in topics %}<option value="{{ topic }}">{{ topic }}</option>{% endfor %}</select>
+        </label>
+        <button class="btn" type="submit">Generate question <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="form-feedback" id="ai-question-feedback" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <section id="generated-question" class="code-runner-question" hidden>
+    <header class="code-runner-result-heading"><h2 id="generated-question-title"></h2><span id="generated-question-meta" class="code-runner-question-meta"></span></header>
+    <p id="generated-question-description" class="code-runner-question-description"></p>
+    <div class="code-runner-question-formats">
+      <div><h3>Input format</h3><p id="generated-input-format"></p></div>
+      <div><h3>Output format</h3><p id="generated-output-format"></p></div>
+    </div>
+    <h3>Constraints</h3><ul id="generated-question-constraints"></ul>
+    <h3>Examples</h3><div id="generated-question-samples" class="code-runner-question-samples"></div>
+  </section>
+  <form id="compiler-form" class="code-runner-form">
+    <div class="code-runner-toolbar">
+      <label class="code-runner-language" for="compiler-language">Language
+        <select id="compiler-language" name="language">
+          <option value="python">Python</option>
+          <option value="cpp">C++</option>
+          <option value="c">C</option>
+          <option value="java">Java</option>
+          <option value="javascript">JavaScript</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Run and analyze <span aria-hidden="true">→</span></button>
+    </div>
+    <label for="compiler-code">Your code</label>
+    <textarea class="code-runner-editor" id="compiler-code" name="code" rows="16" spellcheck="false" placeholder="Write your code here..." required></textarea>
+    <div class="code-runner-inputs">
+      <label for="compiler-input">Program input <span>(optional)</span>
+        <textarea id="compiler-input" name="input" rows="5" placeholder="Input passed to your program"></textarea>
+      </label>
+      <label for="compiler-expected-output">Expected output <span>(optional)</span>
+        <textarea id="compiler-expected-output" name="expected_output" rows="5" placeholder="Output to compare against"></textarea>
+      </label>
+    </div>
+    <label class="code-runner-check"><input id="check-expected-output" type="checkbox"> Check if output matches</label>
+  </form>
+  <section class="code-runner-result">
+    <div class="code-runner-result-heading"><h2>Output and AI analysis</h2><span>Actual execution result</span></div>
+    <pre id="compiler-result" role="status" aria-live="polite">Your program output and feedback will appear here.</pre>
+  </section>
+</section>
+<script defer src="{{ url_for('static', filename='js/code_runner.js') }}"></script>
+<script>
+  document.getElementById("compiler-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const result = document.getElementById("compiler-result");
+    const button = event.currentTarget.querySelector("button[type=submit]");
+    button.disabled = true;
+    result.textContent = "Running code and requesting AI analysis...";
+    try {
+      const response = await fetch("{{ url_for('compiler.analyze_code_submission') }}", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          language: document.getElementById("compiler-language").value,
+          code: document.getElementById("compiler-code").value,
+          input: document.getElementById("compiler-input").value,
+          check_expected_output: document.getElementById("check-expected-output").checked,
+          expected_output: document.getElementById("compiler-expected-output").value
+        })
+      });
+      const data = await response.json();
+      const sections = [];
+      if (data.execution) {
+        sections.push(`Execution: ${data.execution.status}`);
+        sections.push(`Output:\n${data.execution.stdout || "(no output)"}`);
+        if (data.execution.compile_output) sections.push(`Compiler output:\n${data.execution.compile_output}`);
+        if (data.execution.stderr) sections.push(`Error output:\n${data.execution.stderr}`);
+      }
+      if (data.correctness_checked) {
+        sections.push(data.is_correct ? "Result: Correct" : "Result: Wrong");
+      }
+      if (data.analysis) sections.push(`AI analysis:\n${data.analysis}`);
+      if (data.error) sections.push(data.error);
+      result.textContent = sections.join("\n\n") || "No result was returned.";
+    } catch {
+      result.textContent = "Could not reach the code runner. Please try again.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+{% endblock %}
